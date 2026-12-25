@@ -1,0 +1,545 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Vaughan Mills hunt</title>
+<meta name="claude:search" content="A numbered puzzle hunt for one player. Each question shows a clue and an answer box; a correct answer unlocks the next clue and a progress line fills in until a final reveal. A correct answer can show a custom message before the next clue. The owner can edit questions, hints, messages and the ending from the page. Also called a scavenger hunt, treasure hunt or escape game.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style id="app-style">
+/* Layout: one narrow column. A transit-line progress track sits above a single question card. */
+:root {
+  --bg: #ECEFF4;
+  --surface: #FFFFFF;
+  --ink: #0F1A2C;
+  --muted: #5B6779;
+  --line: #D2D9E4;
+  --track: #BFC9D9;
+  --accent: #2A49EF;
+  --accent-ink: #FFFFFF;
+  --good: #14774A;
+  --bad: #B2361F;
+  --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1320;
+    --surface: #152033;
+    --ink: #E8EEF8;
+    --muted: #94A1B7;
+    --line: #26344C;
+    --track: #33425E;
+    --accent: #8EA5FF;
+    --accent-ink: #0C1320;
+    --good: #4CC38A;
+    --bad: #FF8F76;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1320;
+  --surface: #152033;
+  --ink: #E8EEF8;
+  --muted: #94A1B7;
+  --line: #26344C;
+  --track: #33425E;
+  --accent: #8EA5FF;
+  --accent-ink: #0C1320;
+  --good: #4CC38A;
+  --bad: #FF8F76;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#app { max-width: 560px; margin: 0 auto; min-width: 0; }
+.sharebar { max-width: 560px; margin: 0 auto 6px; display: flex; justify-content: flex-end; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 34px; line-height: 1.05; font-weight: 700; margin-top: 10px; }
+h2 { font-size: 30px; line-height: 1.1; font-weight: 700; }
+p { margin: 0; }
+.label {
+  font: 500 12px/1 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; }
+.intro { color: var(--muted); margin-top: 8px; max-width: 46ch; white-space: pre-wrap; }
+
+button { font-family: var(--font-body); cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.primary {
+  min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px;
+  background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 600;
+}
+.primary:disabled { opacity: 0.55; cursor: default; }
+.ghost {
+  min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: transparent; color: var(--ink); font-size: 14px; font-weight: 500;
+}
+.ghost:disabled { opacity: 0.4; cursor: default; }
+.ghost.danger { color: var(--bad); }
+.link {
+  background: none; border: 0; padding: 10px 0; color: var(--accent);
+  font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* progress track */
+.track {
+  list-style: none; margin: 18px 0 14px; padding: 8px 6px;
+  display: flex; align-items: center; overflow-x: auto;
+}
+.node { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }
+.node:first-child { flex: none; }
+.seg { flex: 1; height: 2px; min-width: 6px; background: var(--track); }
+.node.done .seg, .node.current .seg { background: var(--accent); }
+.dot {
+  flex: none; width: var(--dot); height: var(--dot); border-radius: 50%;
+  display: grid; place-items: center;
+  font: 500 12px/1 var(--font-mono);
+  border: 2px solid var(--track); color: var(--muted); background: var(--bg);
+}
+.node.done .dot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.node.current .dot {
+  border-color: var(--accent); color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.node.end .dot { border-radius: 7px; }
+
+/* cards */
+.card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; padding: 20px 18px;
+}
+.qhead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.qnum { font: 700 68px/0.9 var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; }
+.clue { font-size: 19px; line-height: 1.45; white-space: pre-wrap; margin: 16px 0 20px; overflow-wrap: anywhere; }
+.answer-form { display: grid; gap: 10px; }
+input[type="text"], textarea {
+  width: 100%; font-size: 16px; color: var(--ink); background: var(--bg);
+  border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; font-family: var(--font-body);
+}
+textarea { resize: vertical; }
+.answer { font-family: var(--font-mono); font-weight: 500; font-size: 18px; padding: 14px; }
+.note { margin: 12px 0 0; font-size: 15px; }
+.note.good { color: var(--good); margin: 14px 0 0; }
+.note.bad { color: var(--bad); }
+.win { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--good) 13%, var(--surface)); display: grid; gap: 6px; }
+.win .label { color: var(--good); }
+.win p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.finale .win { margin-top: 0; background: color-mix(in srgb, var(--accent-ink) 18%, transparent); }
+.finale .win .label { color: inherit; opacity: 0.85; }
+.cleared .done-msg { color: var(--good); }
+.fine { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.hint { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); display: grid; gap: 8px; }
+.hint p { white-space: pre-wrap; }
+
+.finale { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); display: grid; gap: 12px; }
+.finale .label, .finale .link { color: inherit; }
+.finale .label { opacity: 0.8; }
+.finale .clue { margin: 0; }
+
+.cleared { margin-top: 18px; }
+.cleared summary { cursor: pointer; font: 500 13px var(--font-mono); color: var(--muted); padding: 8px 0; }
+.cleared ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; }
+.cleared li { display: grid; gap: 4px; }
+.cleared p { white-space: pre-wrap; color: var(--muted); overflow-wrap: anywhere; }
+
+.owner { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* editor */
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field label { font-size: 14px; font-weight: 600; }
+.help { font-size: 13px; color: var(--muted); }
+.qedit { margin-bottom: 14px; }
+.qe-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.edit-note { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+</style>
+<div class="sharebar" id="sharebar" hidden><claude-share></claude-share></div>
+<div id="app"></div>
+<script type="application/json" id="game-data">{"v":1,"title":"Big Birthday Surprise","intro":"Welcome to the game! Please do try your best!","finale":"Thank you for participating! Enjoy your gift!","salt":"k7q2x","questions":[{"clue":"What is the code?","hint":"6 digits, tetration","message":"Correct! Please see this link: https://tinyurl.com/4tky5n4d","answers":["4ecd4ecf016cb3cfa64d74480e05901fb5c205f0f7a7730cff0933b55101829e"]},{"clue":"What is the code?","hint":"Social","message":"Correct: You may now use this to help you solve the current problem: https://tinyurl.com/mysterymapforyoutofindout","answers":["c338574b5c146fbbe46cb7a2e7eb79a8c9a90b1fb7fd4ab1b388a21efcd12f45"]},{"clue":"What is the code?","hint":"There are 15 tiles. I counted from google maps photos so i could be wrong.","message":"That's right! Next use this link: https://tinyurl.com/bd87xdkk\n\n9.49 km","answers":["00a50a1fa4297a1ac2b0939adb6b2d81bd635ee33b2050445e2186a1f89c6315"]},{"clue":"What is the code?","hint":"It's not just simple addition, >21, this one is easy, 47","message":"Congrats! Please watch this video:\n\n22.72 km","answers":["39f85c1bdf817241f510a0e1ab271010151b3f83e3a48451bd63aa167ae16f5d"]},{"clue":"What is the code?","hint":"","message":"https://tinyurl.com/bdhrb35d","answers":["d7f970fd7e5d22623378e0f6b285b5818195aec8f8bf8e6ce4e25597e8abe152"]}]}</script>
+<script id="app-script">
+(function () {
+  'use strict';
+
+  // Head tags and reset, kept here so the page can rebuild its own document when saving.
+  var TOP = '<title>Vaughan Mills hunt</title>\n' +
+    '<meta name="claude:search" content="A numbered puzzle hunt for one player. Each question shows a clue and an answer box; a correct answer unlocks the next clue and a progress line fills in until a final reveal. A correct answer can show a custom message before the next clue. The owner can edit questions, hints, messages and the ending from the page. Also called a scavenger hunt, treasure hunt or escape game.">\n' +
+    '<meta name="claude:viewport-fit-sides" content="cover">\n' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">\n';
+  var RESET = ':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
+  var CLOSE = '<' + '/script>';
+
+  var state = JSON.parse(document.getElementById('game-data').textContent);
+  var app = document.getElementById('app');
+
+  var view = 'play';
+  var draft = null;
+  var canEdit = false;
+  var artifactNS = null;
+  var progress = loadProgress();
+  var attempts = 0;
+  var hintShown = false;
+  var unlocked = false;
+  var winMsg = '';
+  var msg = null;
+  var lastWrong = '';
+  var editError = '';
+  var saving = false;
+
+  /* ---------- helpers ---------- */
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    props = props || {};
+    Object.keys(props).forEach(function (k) {
+      var v = props[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+      else if (k in el) { try { el[k] = v; } catch (e) { el.setAttribute(k, v); } }
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    var kids = Array.prototype.slice.call(arguments, 2);
+    (function add(list) {
+      list.forEach(function (c) {
+        if (c === null || c === undefined || c === false) return;
+        if (Array.isArray(c)) return add(c);
+        el.append(c.nodeType ? c : document.createTextNode(String(c)));
+      });
+    })(kids);
+    return el;
+  }
+
+  function norm(s) {
+    return String(s).toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+  }
+  async function sha(s) {
+    var d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(d), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  function pkey() { return 'vmhunt-' + state.salt; }
+  function loadProgress() {
+    try {
+      var v = parseInt(localStorage.getItem('vmhunt-' + state.salt), 10);
+      if (isFinite(v) && v > 0) return Math.min(v, state.questions.length);
+    } catch (e) {}
+    return 0;
+  }
+  function saveProgress() { try { localStorage.setItem(pkey(), String(progress)); } catch (e) {} }
+
+  /* ---------- play view ---------- */
+  function render() {
+    app.replaceChildren(view === 'edit' && draft ? renderEdit() : renderPlay());
+  }
+
+  function jump(p) {
+    progress = Math.max(0, Math.min(state.questions.length, p));
+    saveProgress();
+    attempts = 0; hintShown = false; msg = null; unlocked = false; winMsg = ''; lastWrong = '';
+    render();
+  }
+
+  function renderPlay() {
+    var n = state.questions.length;
+    var finished = progress >= n;
+    var root = h('div', { class: 'play' });
+    root.append(h('header', { class: 'top' },
+      h('div', { class: 'topline' },
+        h('span', { class: 'label', text: 'Puzzle hunt' }),
+        canEdit ? h('button', { class: 'ghost', type: 'button', onclick: openEdit, text: 'Edit game' }) : null),
+      h('h1', { text: state.title }),
+      (progress === 0 && state.intro) ? h('p', { class: 'intro', text: state.intro }) : null));
+    root.append(renderTrack(n, finished));
+    root.append(finished ? renderFinale() : renderQuestion(state.questions[progress], n));
+    if (progress > 0) root.append(renderCleared());
+    if (canEdit) root.append(renderOwnerTools(n));
+    return root;
+  }
+
+  function renderTrack(n, finished) {
+    var ol = h('ol', { class: 'track', style: '--dot:' + (n > 12 ? '22px' : '30px'), 'aria-label': 'Progress' });
+    for (var i = 0; i <= n; i++) {
+      var isEnd = i === n;
+      var st = (i < progress || (isEnd && finished)) ? 'done' : (i === progress ? 'current' : 'todo');
+      var word = st === 'done' ? 'solved' : (st === 'current' ? 'current' : 'locked');
+      var li = h('li', {
+        class: 'node ' + st + (isEnd ? ' end' : ''),
+        'aria-label': (isEnd ? 'Finish' : 'Question ' + (i + 1)) + ', ' + word
+      });
+      if (i > 0) li.append(h('span', { class: 'seg' }));
+      li.append(h('span', { class: 'dot', text: isEnd ? '' : String(i + 1) }));
+      ol.append(li);
+    }
+    return ol;
+  }
+
+  function renderQuestion(q, n) {
+    var card = h('section', { class: 'card' });
+    card.append(h('div', { class: 'qhead' },
+      h('span', { class: 'label', text: 'Question' }),
+      h('span', { class: 'qnum', text: String(progress + 1) }),
+      h('span', { class: 'label', text: 'of ' + n })));
+    if (unlocked) card.append(renderWin('Next clue unlocked.'));
+    card.append(h('p', { class: 'clue', text: q.clue }));
+
+    var input = h('input', {
+      id: 'answer', class: 'answer', type: 'text', autocomplete: 'off',
+      placeholder: 'Type your answer', 'aria-label': 'Your answer', enterKeyHint: 'go'
+    });
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('spellcheck', 'false');
+    if (lastWrong) input.value = lastWrong;
+    card.append(h('form', {
+      class: 'answer-form',
+      onsubmit: function (e) { e.preventDefault(); check(input.value); }
+    }, input, h('button', { class: 'primary', type: 'submit', text: 'Check answer' })));
+
+    if (msg) card.append(h('p', { class: 'note ' + msg.k, role: 'status', text: msg.s }));
+
+    if (q.hint) {
+      if (attempts >= 2) {
+        if (hintShown) {
+          card.append(h('div', { class: 'hint' }, h('span', { class: 'label', text: 'Hint' }), h('p', { text: q.hint })));
+        } else {
+          card.append(h('button', { class: 'link', type: 'button', onclick: function () { hintShown = true; render(); }, text: 'Show hint' }));
+        }
+      } else {
+        card.append(h('p', { class: 'fine', text: 'A hint unlocks after two wrong tries.' }));
+      }
+    }
+    return card;
+  }
+
+  function renderWin(fallback) {
+    return h('div', { class: 'win', role: 'status' },
+      h('span', { class: 'label', text: 'Correct' }),
+      h('p', { text: winMsg || fallback }));
+  }
+
+  function renderFinale() {
+    return h('section', { class: 'card finale' },
+      h('span', { class: 'label', text: 'Final reveal' }),
+      unlocked ? renderWin('That was the last one.') : null,
+      h('h2', { text: 'You made it.' }),
+      state.finale ? h('p', { class: 'clue', text: state.finale }) : null,
+      h('div', null, h('button', { class: 'link', type: 'button', onclick: function () { jump(0); }, text: 'Start over' })));
+  }
+
+  function renderCleared() {
+    var list = h('ol', null);
+    state.questions.slice(0, progress).forEach(function (q, i) {
+      list.append(h('li', null, h('span', { class: 'label', text: 'Question ' + (i + 1) }), h('p', { text: q.clue }), q.message ? h('p', { class: 'done-msg', text: q.message }) : null));
+    });
+    return h('details', { class: 'cleared' }, h('summary', { text: 'Solved clues (' + Math.min(progress, state.questions.length) + ')' }), list);
+  }
+
+  function renderOwnerTools(n) {
+    return h('div', { class: 'owner' },
+      h('span', { class: 'label', text: 'Owner tools' }),
+      h('div', { class: 'row' },
+        h('button', { class: 'ghost', type: 'button', disabled: progress === 0, onclick: function () { jump(progress - 1); }, text: 'Back one' }),
+        h('button', { class: 'ghost', type: 'button', disabled: progress >= n, onclick: function () { jump(progress + 1); }, text: 'Skip this one' }),
+        h('button', { class: 'ghost', type: 'button', disabled: progress === 0, onclick: function () { jump(0); }, text: 'Start over' })));
+  }
+
+  async function check(raw) {
+    unlocked = false;
+    var typed = norm(raw);
+    if (!typed) { msg = { k: 'bad', s: 'Type an answer first.' }; lastWrong = ''; render(); return; }
+    if (!(window.crypto && crypto.subtle)) { msg = { k: 'bad', s: 'This browser cannot check answers. Try another browser.' }; render(); return; }
+    var q = state.questions[progress];
+    var hash = await sha(state.salt + ':' + typed);
+    if (q.answers.indexOf(hash) !== -1) {
+      winMsg = q.message || '';
+      progress += 1; saveProgress();
+      attempts = 0; hintShown = false; msg = null; unlocked = true; lastWrong = '';
+      render();
+      window.scrollTo(0, 0);
+    } else {
+      attempts += 1; lastWrong = raw;
+      msg = { k: 'bad', s: 'Not that one. Check the spot again and retry. Tries so far: ' + attempts + '.' };
+      render();
+      var el = document.getElementById('answer');
+      if (el) { el.focus(); el.select(); }
+    }
+  }
+
+  /* ---------- editor ---------- */
+  function openEdit() {
+    draft = JSON.parse(JSON.stringify(state));
+    draft.questions.forEach(function (q) { q.newAnswer = ''; q.confirm = false; });
+    editError = ''; saving = false; view = 'edit';
+    render(); window.scrollTo(0, 0);
+  }
+  function closeEdit() { view = 'play'; draft = null; editError = ''; render(); }
+
+  function field(label, id, control, help) {
+    return h('div', { class: 'field' }, h('label', { htmlFor: id, text: label }), control, help ? h('p', { class: 'help', text: help }) : null);
+  }
+  function move(i, d) {
+    var qs = draft.questions, j = i + d;
+    if (j < 0 || j >= qs.length) return;
+    var t = qs[i]; qs[i] = qs[j]; qs[j] = t;
+    render();
+  }
+
+  function renderEdit() {
+    var d = draft;
+    var root = h('div', { class: 'edit' });
+    function actions() {
+      return h('div', { class: 'actions' },
+        h('button', { class: 'ghost', type: 'button', disabled: saving, onclick: closeEdit, text: 'Cancel' }),
+        h('button', { class: 'primary', type: 'button', disabled: saving, onclick: save, text: saving ? 'Publishing...' : 'Save and publish' }));
+    }
+    root.append(h('div', { class: 'bar' }, h('h2', { text: 'Edit game' }), actions()));
+    root.append(h('p', { class: 'edit-note', text: 'Answers are saved scrambled, so the page source does not show them. Leave an answer box empty to keep the current answer. Saving publishes the new version for everyone with the link.' }));
+
+    root.append(field('Game title', 'f-title', h('input', { id: 'f-title', type: 'text', value: d.title, oninput: function (e) { d.title = e.target.value; } })));
+    root.append(field('Intro (shown before question 1)', 'f-intro', h('textarea', { id: 'f-intro', rows: 2, value: d.intro, oninput: function (e) { d.intro = e.target.value; } })));
+
+    d.questions.forEach(function (q, i) {
+      var last = i === d.questions.length - 1;
+      var card = h('section', { class: 'card qedit' });
+      card.append(h('div', { class: 'qe-head' },
+        h('strong', { text: 'Question ' + (i + 1) }),
+        h('div', { class: 'row' },
+          h('button', { class: 'ghost', type: 'button', disabled: i === 0, onclick: function () { move(i, -1); }, text: 'Up' }),
+          h('button', { class: 'ghost', type: 'button', disabled: last, onclick: function () { move(i, 1); }, text: 'Down' }),
+          h('button', {
+            class: 'ghost danger', type: 'button', disabled: d.questions.length < 2,
+            onclick: function () {
+              if (!q.confirm) { q.confirm = true; render(); return; }
+              d.questions.splice(i, 1); render();
+            },
+            text: q.confirm ? 'Confirm delete' : 'Delete'
+          }))));
+      card.append(field('Clue', 'q' + i + '-clue', h('textarea', { id: 'q' + i + '-clue', rows: 3, value: q.clue, oninput: function (e) { q.clue = e.target.value; } })));
+      card.append(field('Answer', 'q' + i + '-ans', h('input', {
+        id: 'q' + i + '-ans', type: 'text', autocomplete: 'off', value: q.newAnswer,
+        placeholder: q.answers.length ? 'Saved. Type a new answer to replace it.' : 'Type the answer',
+        oninput: function (e) { q.newAnswer = e.target.value; }
+      }), 'Capitals, spaces and punctuation are ignored. For several accepted answers, separate them with commas.'));
+      card.append(field('Message after a correct answer (optional)', 'q' + i + '-msg', h('textarea', { id: 'q' + i + '-msg', rows: 2, value: q.message || '', oninput: function (e) { q.message = e.target.value; } }), 'Shown right after he solves this question, above the next clue. It also stays in the solved list.'));
+      card.append(field('Hint (optional)', 'q' + i + '-hint', h('input', { id: 'q' + i + '-hint', type: 'text', value: q.hint || '', oninput: function (e) { q.hint = e.target.value; } }), 'Shown after two wrong tries.'));
+      root.append(card);
+    });
+
+    root.append(h('div', { class: 'field' }, h('button', {
+      class: 'ghost', type: 'button',
+      onclick: function () {
+        d.questions.push({ clue: '', hint: '', message: '', answers: [], newAnswer: '', confirm: false });
+        render();
+        var el = document.getElementById('q' + (d.questions.length - 1) + '-clue');
+        if (el) el.focus();
+      },
+      text: 'Add question'
+    })));
+
+    root.append(field('Final reveal (shown after the last answer)', 'f-finale', h('textarea', { id: 'f-finale', rows: 3, value: d.finale, oninput: function (e) { d.finale = e.target.value; } })));
+
+    if (editError) root.append(h('p', { class: 'note bad', role: 'alert', text: editError }));
+    root.append(actions());
+    return root;
+  }
+
+  function errorText(code) {
+    switch (code) {
+      case 'conflict': return 'Someone saved a newer version first. The page is reloading. Make your changes again.';
+      case 'not_writer':
+      case 'not_granted':
+      case 'not_declared':
+      case 'consent_required':
+      case 'capability_disabled':
+      case 'capability_removed': return 'This view cannot save. Open the page from the account that owns it.';
+      case 'rate_limited': return 'Saving too often. Wait a moment and try again.';
+      case 'too_large': return 'The game is too large to save.';
+      default: return 'Could not save. Try again in a moment.';
+    }
+  }
+
+  async function save() {
+    editError = '';
+    if (!(window.crypto && crypto.subtle)) { editError = 'This browser cannot scramble answers. Try another browser.'; render(); return; }
+    var out = [];
+    for (var i = 0; i < draft.questions.length; i++) {
+      var q = draft.questions[i];
+      if (!q.clue.trim()) { editError = 'Question ' + (i + 1) + ' needs a clue.'; render(); return; }
+      var answers = q.answers;
+      if (q.newAnswer && q.newAnswer.trim()) {
+        var parts = q.newAnswer.split(',').map(norm).filter(Boolean);
+        if (!parts.length) { editError = 'Question ' + (i + 1) + ': the answer needs at least one letter or digit.'; render(); return; }
+        answers = Array.from(new Set(await Promise.all(parts.map(function (p) { return sha(draft.salt + ':' + p); }))));
+      }
+      if (!answers.length) { editError = 'Question ' + (i + 1) + ' needs an answer.'; render(); return; }
+      out.push({ clue: q.clue.trim(), hint: (q.hint || '').trim(), message: (q.message || '').trim(), answers: answers });
+    }
+    var next = {
+      v: 1,
+      title: draft.title.trim() || 'Puzzle hunt',
+      intro: draft.intro.trim(),
+      finale: draft.finale.trim(),
+      salt: draft.salt,
+      questions: out
+    };
+    saving = true; render();
+    try {
+      await artifactNS.publish(buildDoc(next));
+    } catch (e) {
+      saving = false;
+      editError = errorText(e && e.code);
+      render();
+    }
+  }
+
+  function buildDoc(s) {
+    var json = JSON.stringify(s).replace(/</g, '\\u003c');
+    var style = document.getElementById('app-style').textContent;
+    var script = document.getElementById('app-script').textContent;
+    return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>' +
+      RESET + '</style></head><body>' +
+      TOP +
+      '<style id="app-style">' + style + '</style>\n' +
+      '<div class="sharebar" id="sharebar" hidden><claude-share></claude-share></div>\n' +
+      '<div id="app"></div>\n' +
+      '<script type="application/json" id="game-data">' + json + CLOSE + '\n' +
+      '<script id="app-script">' + script + CLOSE +
+      '</body></html>';
+  }
+
+  /* ---------- start ---------- */
+  render();
+  (async function () {
+    try {
+      var c = window.claude;
+      if (!c || !c.use) return;
+      var got = await Promise.all([c.use('artifact').catch(function () { return null; }), c.use('user').catch(function () { return null; })]);
+      artifactNS = got[0];
+      var ok = false;
+      if (got[1]) {
+        if (got[1].canEdit) ok = !!(await got[1].canEdit());
+        if (!ok && got[1].isOwner) ok = !!(await got[1].isOwner());
+      }
+      canEdit = ok && !!artifactNS;
+      if (canEdit) { var sb = document.getElementById('sharebar'); if (sb) sb.hidden = false; }
+      if (canEdit && view === 'play') render();
+    } catch (e) {}
+  })();
+})();
+</script>
+</body></html>
