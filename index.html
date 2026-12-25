@@ -59,6 +59,7 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 #app { max-width: 560px; margin: 0 auto; min-width: 0; }
+.sharebar { max-width: 560px; margin: 0 auto 6px; display: flex; justify-content: flex-end; }
 h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
 h1 { font-size: 34px; line-height: 1.05; font-weight: 700; margin-top: 10px; }
 h2 { font-size: 30px; line-height: 1.1; font-weight: 700; }
@@ -167,8 +168,9 @@ textarea { resize: vertical; }
 .qe-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .edit-note { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
 </style>
+<div class="sharebar" id="sharebar" hidden><claude-share></claude-share></div>
 <div id="app"></div>
-<script type="application/json" id="game-data">{"v":1,"title":"Big Birthday suprise","intro":"Welcome to the game! Please do try your best!","finale":"Thank you for participating! Enjoy your gift!","salt":"k7q2x","questions":[{"clue":"What is the code?","hint":"6 digits, tetration","message":"Correct! Please see this link: https://tinyurl.com/4tky5n4d","answers":["4ecd4ecf016cb3cfa64d74480e05901fb5c205f0f7a7730cff0933b55101829e"]},{"clue":"What is the code?","hint":"Social","message":"Correct: You may now use this to help you solve the current problem: https://tinyurl.com/mysterymapforyoutofindout","answers":["c338574b5c146fbbe46cb7a2e7eb79a8c9a90b1fb7fd4ab1b388a21efcd12f45"]},{"clue":"What is the code?","hint":"There are 15 tiles. I counted from google maps photos so i could be wrong.","message":"That's right! Next use this link: https://tinyurl.com/bd87xdkk\n\n9.49 km","answers":["00a50a1fa4297a1ac2b0939adb6b2d81bd635ee33b2050445e2186a1f89c6315"]},{"clue":"What is the code?","hint":"It's not just simple addition, >21, this one is easy, 47","message":"Congrats! Please watch this video:\n\n22.72 km","answers":["39f85c1bdf817241f510a0e1ab271010151b3f83e3a48451bd63aa167ae16f5d"]},{"clue":"What is the code?","hint":"","message":"https://tinyurl.com/bdhrb35d","answers":["d7f970fd7e5d22623378e0f6b285b5818195aec8f8bf8e6ce4e25597e8abe152"]}]}</script>
+<script type="application/json" id="game-data">{"v":1,"title":"Big Birthday Surprise","intro":"Welcome to the game! Please do try your best!","finale":"Thank you for participating! Enjoy your gift!","salt":"k7q2x","questions":[{"clue":"What is the code?","hint":"6 digits, tetration","message":"Correct! Please see this link: https://tinyurl.com/4tky5n4d","answers":["4ecd4ecf016cb3cfa64d74480e05901fb5c205f0f7a7730cff0933b55101829e"]},{"clue":"What is the code?","hint":"Social","message":"Correct: You may now use this to help you solve the current problem: https://tinyurl.com/mysterymapforyoutofindout","answers":["c338574b5c146fbbe46cb7a2e7eb79a8c9a90b1fb7fd4ab1b388a21efcd12f45"]},{"clue":"What is the code?","hint":"There are 15 tiles. I counted from google maps photos so i could be wrong.","message":"That's right! Next use this link: https://tinyurl.com/bd87xdkk\n\n9.49 km","answers":["00a50a1fa4297a1ac2b0939adb6b2d81bd635ee33b2050445e2186a1f89c6315"]},{"clue":"What is the code?","hint":"It's not just simple addition, >21, this one is easy, 47","message":"Congrats! Now you have what you need to find the treasure! Don't let me down!\n\n22.72 km","answers":["39f85c1bdf817241f510a0e1ab271010151b3f83e3a48451bd63aa167ae16f5d"]},{"clue":"What is the code?","hint":"","message":"https://tinyurl.com/bdhrb35d","answers":["d7f970fd7e5d22623378e0f6b285b5818195aec8f8bf8e6ce4e25597e8abe152"]}]}</script>
 <script id="app-script">
 (function () {
   'use strict';
@@ -512,6 +514,7 @@ textarea { resize: vertical; }
       RESET + '</style></head><body>' +
       TOP +
       '<style id="app-style">' + style + '</style>\n' +
+      '<div class="sharebar" id="sharebar" hidden><claude-share></claude-share></div>\n' +
       '<div id="app"></div>\n' +
       '<script type="application/json" id="game-data">' + json + CLOSE + '\n' +
       '<script id="app-script">' + script + CLOSE +
@@ -532,6 +535,7 @@ textarea { resize: vertical; }
         if (!ok && got[1].isOwner) ok = !!(await got[1].isOwner());
       }
       canEdit = ok && !!artifactNS;
+      if (canEdit) { var sb = document.getElementById('sharebar'); if (sb) sb.hidden = false; }
       if (canEdit && view === 'play') render();
     } catch (e) {}
   })();
